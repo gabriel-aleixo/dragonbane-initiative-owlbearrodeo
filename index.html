@@ -69,18 +69,18 @@
             <h3>The Card System</h3>
             <p>The Dragonbane initiative system uses a virtual deck of 10 cards numbered 1-10:</p>
             <ul>
-              <li>At the start of each round, participants draw cards from the deck</li>
-              <li>Turn order goes from <strong>lowest</strong> (1) to <strong>highest</strong> (10)</li>
-              <li>On your turn, you can <strong>Act</strong> (take your turn) or <strong>Wait</strong> (exchange cards with someone else)</li>
+              <li>At the start of each round, participants draw cards from the deck.</li>
+              <li>Turn order goes from <strong>lowest</strong> (1) to <strong>highest</strong> (10).</li>
+              <li>On your turn, you can <strong>Act</strong> (take your turn) or <strong>Wait</strong> (exchange cards with someone else).</li>
             </ul>
           </div>
           <div class="segment-col">
             <div class="dragonbox">
               <h4>Waiting Rules</h4>
               <ul>
-                <li>You can only swap initiative cards with participants who haven't acted yet</li>
-                <li>This means you can only swap initiative cards with participants who have a higher initiative number than you</li>
-                <li>After waiting, you're marked as "Waited" and can no longer be a swap target</li>
+                <li>You can only swap initiative cards with participants who haven't acted yet.</li>
+                <li>This means you can only swap initiative cards with participants who have a higher initiative number than you.</li>
+                <li>After waiting, you're marked as "Waited" and can no longer be a swap target.</li>
               </ul>
             </div>
           </div>
@@ -95,10 +95,10 @@
             <div class="demonbox">
               <h4>Quick Setup</h4>
               <ol>
-                <li>Open <a href="https://www.owlbear.rodeo/" target="_blank" rel="noopener">Owlbear Rodeo</a> and go to your profile</li>
-                <li>Click <strong>"Add Extension"</strong></li>
-                <li>Enter the extension URL: <code>https://drawinitiative.gabrielaleixo.com/manifest.json</code></li>
-                <li>The extension will appear in your action bar</li>
+                <li>Open <a href="https://www.owlbear.rodeo/" target="_blank" rel="noopener">Owlbear Rodeo</a> and go to your profile.</li>
+                <li>Click <strong>"Add Extension"</strong>.</li>
+                <li>Enter the extension URL: <code>https://drawinitiative.gabrielaleixo.com/manifest.json</code>.</li>
+                <li>The extension will appear in your action bar.</li>
               </ol>
             </div>
           </div>
@@ -112,30 +112,32 @@
           <div class="segment-col">
             <h3>Starting Combat</h3>
             <ol>
-              <li>Open the Draw Initiative extension</li>
-              <li>Select tokens on the map that will participate in combat</li>
-              <li>Click <strong>"Start Combat"</strong></li>
+              <li>Open the Draw Initiative extension.</li>
+              <li>Select tokens on the map that will participate in combat.</li>
+              <li>Click <strong>"Start Combat"</strong>.</li>
+              <li><strong>Edit Names:</strong> Click the name of a participant to edit it.</li>
             </ol>
 
             <h3>Drawing Phase</h3>
             <ul>
-              <li>Each player draws their own card by clicking <strong>"Draw"</strong> next to their character</li>
-              <li>Use <strong>"Draw All Cards"</strong> to auto-assign cards to participants who haven't drawn</li>
-              <li>Click <strong>"Start Round"</strong> once all cards are drawn</li>
+              <li>Each player draws their own card by clicking <strong>"Draw"</strong> next to their character.</li>
+              <li>Use <strong>"Draw All Cards"</strong> to auto-assign cards to participants who haven't drawn.</li>
+              <li><strong>Veteran:</strong> Click the medal icon under a participant to flag them as having the Veteran heroic ability. It takes effect for the next drawing phase.</li>
+              <li><strong>Set Card:</strong> Click a participant's card to pick a specific number. Picking a card someone else holds swaps the two.</li>
+              <li>Click <strong>"Start Round"</strong> once all cards are drawn.</li>
             </ul>
           </div>
           <div class="segment-col">
             <h3>Managing Combat</h3>
             <ul>
-              <li><strong>Add Participants:</strong> Select new tokens and click "Add Participants" (only during drawing phase)</li>
-              <li><strong>Edit Names:</strong> Click the name of a participant to edit it (only during drawing phase)</li>
-              <li><strong>Veteran:</strong> Click the medal icon under a participant to flag them as having the Veteran heroic ability (only during drawing phase)</li>
-              <li><strong>Remove Participants:</strong> Click the ✕ button next to any participant (anytime)</li>
-              <li><strong>End Combat:</strong> Click "End Combat" to clear all combat state</li>
+              <li><strong>Add Participants:</strong> Select new tokens and click "Add Participants" (only during drawing phase).</li>
+              <li><strong>Remove Participants:</strong> Click the ✕ button next to any participant (anytime).</li>
+              <li><strong>End Combat:</strong> Click "End Combat" to clear all combat state.</li>
             </ul>
 
             <h3>Round Completion</h3>
             <p>When all participants have acted, click <strong>"Draw New Round"</strong> to start fresh draws.</p>
+            <p>At this point, if any participants had the Veteran status from the previous round, they'll need to Keep of Draw a new card before others can draw.</p>
           </div>
         </div>
       </section>
@@ -148,9 +150,9 @@
               <h4>Ferocity (Multiple Turns)</h4>
               <p>Some monsters have a Ferocity score, allowing them to take multiple turns per round. To handle this:</p>
               <ol>
-                <li>During the <strong>drawing phase</strong>, click <strong>"+Ferocity"</strong> next to a GM-controlled token</li>
-                <li>This creates a duplicate entry in the initiative list</li>
-                <li>Each entry draws its own initiative card</li>
+                <li>During the <strong>drawing phase</strong>, click <strong>"+Ferocity"</strong> next to a GM-controlled token.</li>
+                <li>This creates a duplicate entry in the initiative list.</li>
+                <li>Each entry draws its own initiative card.</li>
                 <li>Click "+Ferocity" multiple times for Ferocity 3, 4, etc.</li>
               </ol>
               <p>The duplicate entries share the same token on the map — only the initiative tracking is duplicated. If the token is removed from the map, all its Ferocity entries are also removed.</p>
@@ -167,12 +169,25 @@
               <h4>Veteran (Heroic Ability)</h4>
               <p>A character with the Veteran heroic ability can spend 1 WP to keep the initiative from the previous round. To handle this:</p>
               <ol>
-                <li>During the <strong>drawing phase</strong>, click the <strong>medal icon</strong> next the participant (it turns solid when on). Both the GM and the player who owns the token can do this</li>
-                <li>From the next round on, Veterans choose first: <strong>"Keep"</strong> their previous card or <strong>"Draw"</strong> a new one</li>
-                <li>Everyone else draws once all Veterans have decided, so any card a Veteran gives up is back in the deck</li>
-                <li>The card kept is the one held at the <strong>end</strong> of the previous round, including any card received by waiting</li>
+                <li>During the <strong>drawing phase</strong>, click the <strong>medal icon</strong> next the participant (it turns solid when on). Both the GM and the player who owns the token can do this.</li>
+                <li>From the next round on, Veterans choose first: <strong>"Keep"</strong> their previous card or <strong>"Draw"</strong> a new one.</li>
+                <li>Everyone else draws once all Veterans have decided, so any card a Veteran gives up is back in the deck.</li>
+                <li>The card kept is the one held at the <strong>end</strong> of the previous round, including any card received by waiting.</li>
               </ol>
-              <p>The extension does not track Willpower Points — remember to deduct 1 WP on your character sheet. If the GM clicks "Draw All Cards" before a Veteran decides, that Veteran draws a new card.</p>
+              <p>If the GM clicks "Draw All Cards" before a Veteran decides, that Veteran draws a new card.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+      <!-- Surprise -->
+      <section class="section" id="surprise">
+        <div class="segment">
+          <div class="segment-full">
+            <div class="dragonbox">
+              <h4>Surprise</h4>
+              <p>To handle the Surprise rules, the GM can manually assign cards to participants during the <strong>drawing phase</strong> by clicking the participant's card icon.
+                  Once the manual assignment is done, the GM can ask everyone else to draw, or click <strong>"Draw All Cards"</strong>.</p>
+              <p>Only the GM can set cards this way.</p>
             </div>
           </div>
         </div>
@@ -184,17 +199,17 @@
           <div class="segment-col">
             <h3>Drawing Phase</h3>
             <ul>
-              <li>Click <strong>"Draw"</strong> next to your character to draw an initiative card</li>
-              <li>If your character is a Veteran, click <strong>"Keep"</strong> to retain last round's card or <strong>"Draw"</strong> for a new one</li>
-              <li>Wait for the GM to start the round</li>
+              <li>Click <strong>"Draw"</strong> next to your character to draw an initiative card.</li>
+              <li>If your character is a Veteran, click <strong>"Keep"</strong> to retain last round's card or <strong>"Draw"</strong> for a new one.</li>
+              <li>Wait for the GM to start the round.</li>
             </ul>
           </div>
           <div class="segment-col">
             <h3>Your Turn</h3>
             <p>When your character is highlighted as active:</p>
             <ul>
-              <li>Click <strong>"Act"</strong> to complete your turn</li>
-              <li>Click <strong>"Wait"</strong> to exchange initiative cards with another participant (see waiting rules above)</li>
+              <li>Click <strong>"Act"</strong> to complete your turn.</li>
+              <li>Click <strong>"Wait"</strong> to exchange initiative cards with another participant (see waiting rules above).</li>
             </ul>
           </div>
         </div>
