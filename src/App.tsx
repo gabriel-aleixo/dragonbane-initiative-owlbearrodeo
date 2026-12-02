@@ -162,6 +162,18 @@ function App() {
     return available[Math.floor(Math.random() * available.length)];
   };
 
+  // Veteran who may keep last round's card and hasn't chosen Keep/Draw yet
+  const isUndecidedVeteran = (p: Participant): boolean =>
+    combatState.phase === "DRAWING" &&
+    combatState.roundNumber >= 2 &&
+    p.hasVeteran &&
+    p.previousCard !== null &&
+    p.initiativeCard === null;
+
+  // Non-Veterans may draw only after every Veteran has decided
+  const isVeteranGateOpen = (): boolean =>
+    !combatState.participants.some(isUndecidedVeteran);
+
   // === ACTIONS ===
 
   const startCombat = async () => {
@@ -214,6 +226,7 @@ function App() {
   const drawCard = async (participantId: string) => {
     const participant = combatState.participants.find((p) => p.id === participantId);
     if (!participant || participant.initiativeCard !== null) return;
+    if (!isUndecidedVeteran(participant) && !isVeteranGateOpen()) return;
 
     const card = drawRandomCard();
     const newParticipants = combatState.participants.map((p) =>
@@ -227,6 +240,25 @@ function App() {
     });
   };
 
+  // Veteran keeps the card held at the end of the previous round
+  const keepCard = async (participantId: string) => {
+    const participant = combatState.participants.find((p) => p.id === participantId);
+    if (!participant || !isUndecidedVeteran(participant)) return;
+    const card = participant.previousCard!;
+    if (combatState.drawnCards.includes(card)) return; // card taken (e.g. GM Set card)
+
+    const newParticipants = combatState.participants.map((p) =>
+      p.id === participantId ? { ...p, initiativeCard: card } : p
+    );
+
+    await updateCombatState({
+      ...combatState,
+      participants: newParticipants,
+      drawnCards: [...combatState.drawnCards, card],
+    });
+  };
+
+  // GM override: ignores the Veteran gate; undecided Veterans draw a new card
   const drawAllCards = async () => {
     const newParticipants = [...combatState.participants];
     const newDrawnCards = [...combatState.drawnCards];
@@ -509,11 +541,16 @@ function App() {
     return `Round ${combatState.roundNumber} - Active`;
   };
 
+  const vetGateOpen = isVeteranGateOpen();
+
   const getParticipantStatusText = (p: Participant): string => {
     if (p.status === "ACTIVE") return "Active";
     if (p.status === "ACTED") return "Acted";
     if (p.status === "WAITED") return "Waited";
-    if (combatState.phase === "DRAWING" && p.initiativeCard === null) return "Draw card";
+    if (isUndecidedVeteran(p)) return `Keep (${p.previousCard}) or Draw?`;
+    if (combatState.phase === "DRAWING" && p.initiativeCard === null) {
+      return vetGateOpen ? "Draw card" : "Waiting for Veterans";
+    }
     return "";
   };
 
@@ -642,8 +679,31 @@ function App() {
                         +Ferocity
                       </button>
                     )}
+                    {canDraw && isUndecidedVeteran(p) && (
+                      <button
+                        className="btn-primary btn-small"
+                        onClick={() => keepCard(p.id)}
+                        disabled={combatState.drawnCards.includes(p.previousCard!)}
+                        title={
+                          combatState.drawnCards.includes(p.previousCard!)
+                            ? "Card taken"
+                            : "Keep previous card (−1 WP)"
+                        }
+                      >
+                        Keep {p.previousCard}
+                      </button>
+                    )}
                     {canDraw && (
-                      <button className="btn-primary btn-small" onClick={() => drawCard(p.id)}>
+                      <button
+                        className="btn-primary btn-small"
+                        onClick={() => drawCard(p.id)}
+                        disabled={!isUndecidedVeteran(p) && !vetGateOpen}
+                        title={
+                          !isUndecidedVeteran(p) && !vetGateOpen
+                            ? "Waiting for Veterans to keep or draw"
+                            : undefined
+                        }
+                      >
                         Draw
                       </button>
                     )}

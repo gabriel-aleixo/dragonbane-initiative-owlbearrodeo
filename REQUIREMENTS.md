@@ -40,7 +40,12 @@ On their turn, a participant can choose one of two actions:
 - Any participant can be flagged as Veteran (no PC/NPC/monster enforcement)
 - The Veteran flag is toggled during the drawing phase by the GM or by the participant's owning player; it is copied to Ferocity duplicates
 - When a new round starts, each Veteran's end-of-round card is stored as `previousCard`
-- Keep/Draw decision flow: see issue #6
+- From round 2, each Veteran with a `previousCard` chooses first: **Keep (N)** (gets `previousCard`) or **Draw** (random card from the full deck)
+- While any Veteran is undecided, everyone else's **Draw** is disabled ("Waiting for Veterans"), so cards given up by Veterans are back in the deck
+- The gate does not apply in round 1, nor to Veterans with no previous card (e.g. added mid-combat)
+- GM can choose Keep/Draw on any Veteran's behalf
+- GM **Draw All Cards** ignores the gate: undecided Veterans draw a new card (WP is never spent implicitly)
+- If a Veteran's previous card is already taken, Keep is disabled ("Card taken") and they can only Draw
 
 ---
 
@@ -334,6 +339,9 @@ The following features are NOT included in the initial implementation but may be
 - [ ] GM or owning player can toggle Veteran flag during drawing phase
 - [ ] Veteran flag persists across rounds and page refresh
 - [ ] On new round, Veteran's end-of-round card (post-swap) is stored as `previousCard`
+- [ ] Round 2+: non-Veterans cannot draw until all Veterans chose Keep or Draw
+- [ ] Keep gives exactly the previous card; Draw gives a random card from the full pool
+- [ ] GM Draw All bypasses the gate and gives undecided Veterans random cards
 
 ### 9.8 Persistence
 - [ ] Combat state survives page refresh
