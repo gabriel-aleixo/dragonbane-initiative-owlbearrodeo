@@ -47,6 +47,15 @@ On their turn, a participant can choose one of two actions:
 - GM **Draw All Cards** ignores the gate: undecided Veterans draw a new card (WP is never spent implicitly)
 - If a Veteran's previous card is already taken, Keep is disabled ("Card taken") and they can only Draw
 
+### 1.6 Surprise (via GM "Set card")
+- Rule: participants making a surprise attack choose any card in round 1; the others draw from the remaining cards
+- No dedicated Surprise mode: the GM uses a generic **Set card** tool, setting surprisers' cards before anyone else draws
+- Set card: GM only, drawing phase only, any round (also useful to fix mistakes)
+- Picking a free card assigns it; the participant's previous card (if any) goes back to the deck
+- Picking a card held by another participant swaps the two cards; if the target had no card, the holder is left with no card and must draw again
+- No ordering is enforced; the GM is responsible for setting cards before others draw
+- Setting an undecided Veteran's card counts as their Keep/Draw decision
+
 ---
 
 ## 2. User Roles & Permissions
@@ -59,6 +68,7 @@ The GM has exclusive control over:
 4. Removing participants (can be done at any time, takes effect immediately)
 5. Starting a new round / triggering card draws
 6. Fallback: Drawing cards for all participants at once
+7. Setting any participant's card manually during the drawing phase (Set card)
 
 ### 2.2 Players
 Players can:
@@ -288,7 +298,7 @@ Example: `com.dragonbane-initiative/combat-state`
 
 The following features are NOT included in the initial implementation but may be added later:
 
-1. **Manual card selection**: Players choose specific cards instead of random draw
+1. **Player card selection**: Players choose specific cards themselves (GM can already set cards via Set card)
 2. **Initiative history**: Log of actions taken during combat
 3. **Token highlighting on map**: Visual indicator on the active token
 4. **Sound notifications**: Audio cue when it's your turn
@@ -343,12 +353,18 @@ The following features are NOT included in the initial implementation but may be
 - [ ] Keep gives exactly the previous card; Draw gives a random card from the full pool
 - [ ] GM Draw All bypasses the gate and gives undecided Veterans random cards
 
-### 9.8 Persistence
+### 9.8 Set Card (Surprise)
+- [ ] GM can set any participant's card to any number 1-10 during drawing phase
+- [ ] Picking a held card swaps it with the holder; no duplicate cards
+- [ ] `drawnCards` always matches the cards held by participants
+- [ ] Players cannot see the Set card control
+
+### 9.9 Persistence
 - [ ] Combat state survives page refresh
 - [ ] Combat state survives scene change
 - [ ] Combat only ends when GM clicks "End Combat"
 
-### 9.9 UI/UX
+### 9.10 UI/UX
 - [ ] Initiative numbers shown in card-styled icons
 - [ ] Active row is highlighted
 - [ ] Status indicators are clear and distinguishable

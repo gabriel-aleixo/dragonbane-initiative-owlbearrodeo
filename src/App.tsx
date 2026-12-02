@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { Fragment, useEffect, useRef, useState, useCallback } from "react";
 import OBR, { Item, Player } from "@owlbear-rodeo/sdk";
 import {
   CombatState,
@@ -22,6 +22,8 @@ function App() {
   const [partyPlayers, setPartyPlayers] = useState<Player[]>([]);
   const [editingNameId, setEditingNameId] = useState<string | null>(null);
   const [editingNameValue, setEditingNameValue] = useState("");
+  const [cardPickerId, setCardPickerId] = useState<string | null>(null);
+  const cardPickerRef = useRef<HTMLDivElement>(null);
 
   // Initialize OBR SDK
   useEffect(() => {
@@ -115,6 +117,30 @@ function App() {
 
     return () => unsubscribe();
   }, [isReady, combatState]);
+
+  // Close the GM card picker on outside click / Escape, or when leaving the drawing phase
+  useEffect(() => {
+    if (cardPickerId === null) return;
+    if (combatState.phase !== "DRAWING") {
+      setCardPickerId(null);
+      return;
+    }
+    const onMouseDown = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      if (cardPickerRef.current?.contains(target)) return;
+      if (target.closest(".initiative-card.settable")) return; // card toggles itself
+      setCardPickerId(null);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setCardPickerId(null);
+    };
+    document.addEventListener("mousedown", onMouseDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onMouseDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [cardPickerId, combatState.phase]);
 
   // Helper to update combat state
   const updateCombatState = useCallback(async (newState: CombatState) => {
@@ -256,6 +282,39 @@ function App() {
       participants: newParticipants,
       drawnCards: [...combatState.drawnCards, card],
     });
+  };
+
+  // GM sets a specific card (e.g. Surprise rules). A card held by someone else is swapped:
+  // the holder receives the target's old card, or no card if the target had none.
+  const setCard = async (participantId: string, card: number) => {
+    const target = combatState.participants.find((p) => p.id === participantId);
+    if (!target || target.initiativeCard === card) {
+      setCardPickerId(null);
+      return;
+    }
+    const oldCard = target.initiativeCard;
+    const holder = combatState.participants.find(
+      (p) => p.id !== participantId && p.initiativeCard === card
+    );
+
+    const newParticipants = combatState.participants.map((p) => {
+      if (p.id === participantId) return { ...p, initiativeCard: card };
+      if (holder && p.id === holder.id) return { ...p, initiativeCard: oldCard };
+      return p;
+    });
+
+    // Swap leaves the set of drawn cards unchanged unless the target had no card
+    // (then the holder's card just moves). A free card replaces the target's old one.
+    const newDrawnCards = holder
+      ? combatState.drawnCards
+      : [...combatState.drawnCards.filter((c) => c !== oldCard), card];
+
+    await updateCombatState({
+      ...combatState,
+      participants: newParticipants,
+      drawnCards: newDrawnCards,
+    });
+    setCardPickerId(null);
   };
 
   // GM override: ignores the Veteran gate; undecided Veterans draw a new card
@@ -596,17 +655,32 @@ function App() {
                 p.initiativeCard === null &&
                 canControl(p);
 
+              const canSetCard = isGM && combatState.phase === "DRAWING";
+
               return (
+                <Fragment key={p.id}>
                 <div
-                  key={p.id}
                   className={`participant-row ${isActive ? "active" : ""} ${
                     p.status === "ACTED" ? "acted" : ""
                   } ${p.status === "WAITED" ? "waited" : ""}`}
                 >
                   {/* Initiative Card */}
-                  <div className={`initiative-card ${p.initiativeCard === null ? "empty" : ""}`}>
-                    {p.initiativeCard ?? "?"}
-                  </div>
+                  {canSetCard ? (
+                    <button
+                      className={`initiative-card settable ${p.initiativeCard === null ? "empty" : ""} ${
+                        cardPickerId === p.id ? "open" : ""
+                      }`}
+                      onClick={() => setCardPickerId(cardPickerId === p.id ? null : p.id)}
+                      title="Set card"
+                      aria-expanded={cardPickerId === p.id}
+                    >
+                      {p.initiativeCard ?? "?"}
+                    </button>
+                  ) : (
+                    <div className={`initiative-card ${p.initiativeCard === null ? "empty" : ""}`}>
+                      {p.initiativeCard ?? "?"}
+                    </div>
+                  )}
 
                   {/* Info */}
                   <div className="participant-info">
@@ -719,6 +793,41 @@ function App() {
                     )}
                   </div>
                 </div>
+
+                {/* GM card picker */}
+                {canSetCard && cardPickerId === p.id && (
+                  <div className="card-picker" ref={cardPickerRef}>
+                    <div className="card-picker-title">Set card for {getDisplayName(p)}</div>
+                    <div className="card-picker-grid">
+                      {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => {
+                        const holder = combatState.participants.find(
+                          (o) => o.initiativeCard === n
+                        );
+                        const isCurrent = holder?.id === p.id;
+                        const isTaken = !!holder && !isCurrent;
+                        return (
+                          <button
+                            key={n}
+                            className={`initiative-card card-picker-option ${
+                              isCurrent ? "current" : ""
+                            } ${isTaken ? "taken" : ""}`}
+                            onClick={() => setCard(p.id, n)}
+                            title={
+                              isCurrent
+                                ? "Current card"
+                                : isTaken
+                                ? `Held by ${getDisplayName(holder!)} — swap`
+                                : `Set card ${n}`
+                            }
+                          >
+                            {n}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+                </Fragment>
               );
             })}
           </div>
