@@ -129,6 +129,7 @@
             <ul>
               <li><strong>Add Participants:</strong> Select new tokens and click "Add Participants" (only during drawing phase)</li>
               <li><strong>Edit Names:</strong> Click the name of a participant to edit it (only during drawing phase)</li>
+              <li><strong>Veteran:</strong> Click the medal icon under a participant to flag them as having the Veteran heroic ability (only during drawing phase)</li>
               <li><strong>Remove Participants:</strong> Click the ✕ button next to any participant (anytime)</li>
               <li><strong>End Combat:</strong> Click "End Combat" to clear all combat state</li>
             </ul>
@@ -158,6 +159,24 @@
         </div>
       </section>
 
+      <!-- Veteran -->
+      <section class="section" id="veteran">
+        <div class="segment">
+          <div class="segment-full">
+            <div class="dragonbox">
+              <h4>Veteran (Heroic Ability)</h4>
+              <p>A character with the Veteran heroic ability can spend 1 WP to keep the initiative from the previous round. To handle this:</p>
+              <ol>
+                <li>During the <strong>drawing phase</strong>, click the <strong>medal icon</strong> next the participant (it turns solid when on). Both the GM and the player who owns the token can do this</li>
+                <li>From the next round on, Veterans choose first: <strong>"Keep"</strong> their previous card or <strong>"Draw"</strong> a new one</li>
+                <li>Everyone else draws once all Veterans have decided, so any card a Veteran gives up is back in the deck</li>
+                <li>The card kept is the one held at the <strong>end</strong> of the previous round, including any card received by waiting</li>
+              </ol>
+              <p>The extension does not track Willpower Points — remember to deduct 1 WP on your character sheet. If the GM clicks "Draw All Cards" before a Veteran decides, that Veteran draws a new card.</p>
+            </div>
+          </div>
+        </div>
+      </section>
       <!-- For Players -->
       <section class="section" id="players">
         <h2 class="chapter-title">For Players</h2>
@@ -166,6 +185,7 @@
             <h3>Drawing Phase</h3>
             <ul>
               <li>Click <strong>"Draw"</strong> next to your character to draw an initiative card</li>
+              <li>If your character is a Veteran, click <strong>"Keep"</strong> to retain last round's card or <strong>"Draw"</strong> for a new one</li>
               <li>Wait for the GM to start the round</li>
             </ul>
           </div>
@@ -208,6 +228,10 @@
                 <tr>
                   <td>Dimmed row</td>
                   <td>Already acted this round</td>
+                </tr>
+                <tr>
+                  <td>Solid medal icon</td>
+                  <td>Participant has the Veteran heroic ability</td>
                 </tr>
                 <tr>
                   <td>Teal left border</td>

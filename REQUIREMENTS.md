@@ -34,6 +34,14 @@ On their turn, a participant can choose one of two actions:
 - A round ends when all participants have acted
 - A new round begins with fresh card draws for all participants
 
+### 1.5 Veteran Heroic Ability
+- Requirement: any weapon skill 12; costs 1 WP (WP is NOT tracked by the extension)
+- Activating at the start of a round lets the participant keep the initiative card they held at the **end** of the previous round (after any swaps) instead of drawing
+- Any participant can be flagged as Veteran (no PC/NPC/monster enforcement)
+- The Veteran flag is toggled during the drawing phase by the GM or by the participant's owning player; it is copied to Ferocity duplicates
+- When a new round starts, each Veteran's end-of-round card is stored as `previousCard`
+- Keep/Draw decision flow: see issue #6
+
 ---
 
 ## 2. User Roles & Permissions
@@ -188,6 +196,8 @@ interface Participant {
   initiativeCard: number | null; // 1-10 or null if not drawn
   status: 'PENDING' | 'ACTIVE' | 'ACTED' | 'WAITED';
   controlledBy: string | 'GM'; // Player ID or 'GM' for NPCs
+  hasVeteran: boolean; // Veteran heroic ability flag
+  previousCard: number | null; // Card held at end of previous round (Veterans only)
 }
 ```
 
@@ -320,12 +330,17 @@ The following features are NOT included in the initial implementation but may be
 - [ ] GM can add participants between rounds
 - [ ] Token deletion removes participant automatically
 
-### 9.7 Persistence
+### 9.7 Veteran
+- [ ] GM or owning player can toggle Veteran flag during drawing phase
+- [ ] Veteran flag persists across rounds and page refresh
+- [ ] On new round, Veteran's end-of-round card (post-swap) is stored as `previousCard`
+
+### 9.8 Persistence
 - [ ] Combat state survives page refresh
 - [ ] Combat state survives scene change
 - [ ] Combat only ends when GM clicks "End Combat"
 
-### 9.8 UI/UX
+### 9.9 UI/UX
 - [ ] Initiative numbers shown in card-styled icons
 - [ ] Active row is highlighted
 - [ ] Status indicators are clear and distinguishable

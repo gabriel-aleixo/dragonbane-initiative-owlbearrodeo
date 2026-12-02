@@ -198,9 +198,45 @@ button:disabled {
   padding: 0;
 }
 
+.participant-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.participant-name-row .participant-name,
+.participant-name-row .participant-name-input {
+  min-width: 0;
+}
+
+.participant-name-row .participant-name-input {
+  flex: 1;
+}
+
 .participant-status {
   font-size: 11px;
   opacity: 0.7;
+}
+
+/* Veteran heroic ability icon toggle */
+.veteran-toggle {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  border-radius: 50%;
+  vertical-align: middle;
+  opacity: 0.6;
+}
+
+.veteran-toggle.on {
+  opacity: 1;
+}
+
+button.veteran-toggle:hover:not(:disabled) {
+  opacity: 1;
 }
 
 /* Actions */

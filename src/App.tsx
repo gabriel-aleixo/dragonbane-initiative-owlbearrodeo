@@ -5,7 +5,9 @@ import {
   Participant,
   INITIAL_COMBAT_STATE,
   METADATA_KEY,
+  normalizeCombatState,
 } from "./types";
+import { VeteranIcon } from "./VeteranIcon";
 
 type Role = "GM" | "PLAYER";
 type Theme = "DARK" | "LIGHT";
@@ -40,7 +42,7 @@ function App() {
       const metadata = await OBR.room.getMetadata();
       const savedState = metadata[METADATA_KEY] as CombatState | undefined;
       if (savedState) {
-        setCombatState(savedState);
+        setCombatState(normalizeCombatState(savedState));
       }
     });
   }, []);
@@ -52,7 +54,7 @@ function App() {
     const unsubMetadata = OBR.room.onMetadataChange((metadata) => {
       const state = metadata[METADATA_KEY] as CombatState | undefined;
       if (state) {
-        setCombatState(state);
+        setCombatState(normalizeCombatState(state));
       } else {
         setCombatState(INITIAL_COMBAT_STATE);
       }
@@ -192,6 +194,8 @@ function App() {
         initiativeCard: null,
         status: "PENDING",
         controlledBy: isPlayerOwned ? creatorId : "GM",
+        hasVeteran: false,
+        previousCard: null,
       };
     });
 
@@ -365,6 +369,8 @@ function App() {
       initiativeCard: null,
       status: "PENDING",
       controlledBy: participant.controlledBy,
+      hasVeteran: participant.hasVeteran,
+      previousCard: null,
     };
 
     await updateCombatState({
@@ -373,9 +379,18 @@ function App() {
     });
   };
 
+  const toggleVeteran = async (participantId: string) => {
+    const newParticipants = combatState.participants.map((p) =>
+      p.id === participantId ? { ...p, hasVeteran: !p.hasVeteran } : p
+    );
+    await updateCombatState({ ...combatState, participants: newParticipants });
+  };
+
   const newRound = async () => {
     const newParticipants = combatState.participants.map((p) => ({
       ...p,
+      // Veterans may keep the card they held at the end of this round (post-swap)
+      previousCard: p.hasVeteran ? p.initiativeCard : null,
       initiativeCard: null,
       status: "PENDING" as const,
     }));
@@ -462,6 +477,8 @@ function App() {
         initiativeCard: null,
         status: "PENDING",
         controlledBy: isPlayerOwned ? creatorId : "GM",
+        hasVeteran: false,
+        previousCard: null,
       };
     });
 
@@ -556,32 +573,62 @@ function App() {
 
                   {/* Info */}
                   <div className="participant-info">
-                    {isGM && combatState.phase === "DRAWING" && editingNameId === p.id ? (
-                      <input
-                        className="participant-name-input"
-                        value={editingNameValue}
-                        onChange={(e) => setEditingNameValue(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") saveCustomName(p.id, editingNameValue);
-                          if (e.key === "Escape") setEditingNameId(null);
-                        }}
-                        onBlur={() => saveCustomName(p.id, editingNameValue)}
-                        autoFocus
-                      />
-                    ) : (
-                      <div
-                        className={`participant-name ${isGM && combatState.phase === "DRAWING" ? "editable" : ""}`}
-                        onClick={() => {
-                          if (isGM && combatState.phase === "DRAWING") {
-                            setEditingNameId(p.id);
-                            setEditingNameValue(getDisplayName(p));
+                    <div className="participant-name-row">
+                      {isGM && combatState.phase === "DRAWING" && editingNameId === p.id ? (
+                        <input
+                          className="participant-name-input"
+                          value={editingNameValue}
+                          onChange={(e) => setEditingNameValue(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") saveCustomName(p.id, editingNameValue);
+                            if (e.key === "Escape") setEditingNameId(null);
+                          }}
+                          onBlur={() => saveCustomName(p.id, editingNameValue)}
+                          autoFocus
+                        />
+                      ) : (
+                        <div
+                          className={`participant-name ${isGM && combatState.phase === "DRAWING" ? "editable" : ""}`}
+                          onClick={() => {
+                            if (isGM && combatState.phase === "DRAWING") {
+                              setEditingNameId(p.id);
+                              setEditingNameValue(getDisplayName(p));
+                            }
+                          }}
+                        >
+                          {getDisplayName(p)}
+                        </div>
+                      )}
+                      {combatState.phase === "DRAWING" && canControl(p) ? (
+                        <button
+                          className={`veteran-toggle ${p.hasVeteran ? "on" : ""}`}
+                          onClick={() => toggleVeteran(p.id)}
+                          aria-pressed={p.hasVeteran}
+                          aria-label="Veteran heroic ability"
+                          title={
+                            p.hasVeteran
+                              ? "Veteran: may keep previous card (−1 WP). Click to remove."
+                              : "Mark as Veteran (heroic ability)"
                           }
-                        }}
-                      >
-                        {getDisplayName(p)}
-                      </div>
-                    )}
-                    <div className="participant-status">{getParticipantStatusText(p)}</div>
+                        >
+                          <VeteranIcon active={p.hasVeteran} />
+                        </button>
+                      ) : (
+                        p.hasVeteran && (
+                          <span
+                            className="veteran-toggle on"
+                            role="img"
+                            aria-label="Veteran heroic ability"
+                            title="Veteran heroic ability"
+                          >
+                            <VeteranIcon active />
+                          </span>
+                        )
+                      )}
+                    </div>
+                    <div className="participant-status">
+                      {getParticipantStatusText(p)}
+                    </div>
                   </div>
 
                   {/* Actions */}

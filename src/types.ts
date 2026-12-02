@@ -10,6 +10,8 @@ export interface Participant {
   initiativeCard: number | null;
   status: ParticipantStatus;
   controlledBy: string; // Player ID or "GM"
+  hasVeteran: boolean; // Veteran heroic ability: may keep previous round's card
+  previousCard: number | null; // Card held at end of previous round (Veterans only)
 }
 
 export interface CombatState {
@@ -29,5 +31,15 @@ export const INITIAL_COMBAT_STATE: CombatState = {
   currentTurnIndex: 0,
   drawnCards: [],
 };
+
+// Fill in fields missing from combat state saved by older versions
+export const normalizeCombatState = (state: CombatState): CombatState => ({
+  ...state,
+  participants: state.participants.map((p) => ({
+    ...p,
+    hasVeteran: p.hasVeteran ?? false,
+    previousCard: p.previousCard ?? null,
+  })),
+});
 
 export const METADATA_KEY = "com.dragonbane-initiative/combat-state";
