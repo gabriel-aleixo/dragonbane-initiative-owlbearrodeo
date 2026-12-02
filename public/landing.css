@@ -86,10 +86,15 @@ body {
   width: 100%;
   max-width: 640px;
   /* background-color: var(--parchment); */
-  background-image: url('/scroll.png');
-  background-repeat: repeat-y;
+  /* Torn top/bottom edges as feathered caps over a seamless (mirrored) middle tile,
+     so no torn edge repeats mid-page however long the content is */
+  background-image:
+    url('/scroll-top.webp'),
+    url('/scroll-bottom.webp'),
+    url('/scroll-mid.webp');
+  background-repeat: no-repeat, no-repeat, repeat-y;
   background-size: 100% auto;
-  background-position: top center;
+  background-position: top center, bottom center, top center;
   /* box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); */
   border-radius: 4px;
   overflow: hidden;
