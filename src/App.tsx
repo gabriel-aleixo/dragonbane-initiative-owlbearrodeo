@@ -188,11 +188,18 @@ function App() {
     return available[Math.floor(Math.random() * available.length)];
   };
 
+  // Token has Ferocity duplicates (more than one entry for the same token)
+  const hasFerocity = (p: Participant): boolean =>
+    combatState.participants.filter((o) => o.tokenId === p.tokenId).length > 1;
+
+  // Veteran and Ferocity are mutually exclusive: a token with Ferocity entries is never a Veteran
+  const isVeteran = (p: Participant): boolean => p.hasVeteran && !hasFerocity(p);
+
   // Veteran who may keep last round's card and hasn't chosen Keep/Draw yet
   const isUndecidedVeteran = (p: Participant): boolean =>
     combatState.phase === "DRAWING" &&
     combatState.roundNumber >= 2 &&
-    p.hasVeteran &&
+    isVeteran(p) &&
     p.previousCard !== null &&
     p.initiativeCard === null;
 
@@ -450,7 +457,7 @@ function App() {
 
   const addFerocity = async (participantId: string) => {
     const participant = combatState.participants.find((p) => p.id === participantId);
-    if (!participant) return;
+    if (!participant || participant.hasVeteran) return;
 
     const duplicate: Participant = {
       id: crypto.randomUUID(),
@@ -460,7 +467,7 @@ function App() {
       initiativeCard: null,
       status: "PENDING",
       controlledBy: participant.controlledBy,
-      hasVeteran: participant.hasVeteran,
+      hasVeteran: false, // Veteran tokens cannot get Ferocity
       previousCard: null,
     };
 
@@ -481,7 +488,7 @@ function App() {
     const newParticipants = combatState.participants.map((p) => ({
       ...p,
       // Veterans may keep the card they held at the end of this round (post-swap)
-      previousCard: p.hasVeteran ? p.initiativeCard : null,
+      previousCard: isVeteran(p) ? p.initiativeCard : null,
       initiativeCard: null,
       status: "PENDING" as const,
     }));
@@ -710,7 +717,7 @@ function App() {
                           {getDisplayName(p)}
                         </div>
                       )}
-                      {combatState.phase === "DRAWING" && canControl(p) ? (
+                      {hasFerocity(p) ? null : combatState.phase === "DRAWING" && canControl(p) ? (
                         <button
                           className={`veteran-toggle ${p.hasVeteran ? "on" : ""}`}
                           onClick={() => toggleVeteran(p.id)}
@@ -744,7 +751,10 @@ function App() {
 
                   {/* Actions */}
                   <div className="participant-actions">
-                    {isGM && combatState.phase === "DRAWING" && p.controlledBy === "GM" && (
+                    {isGM &&
+                      combatState.phase === "DRAWING" &&
+                      p.controlledBy === "GM" &&
+                      !p.hasVeteran && (
                       <button
                         className="btn-secondary btn-small"
                         onClick={() => addFerocity(p.id)}

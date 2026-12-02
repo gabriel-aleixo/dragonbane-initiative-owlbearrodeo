@@ -37,8 +37,11 @@ On their turn, a participant can choose one of two actions:
 ### 1.5 Veteran Heroic Ability
 - Requirement: any weapon skill 12; costs 1 WP (WP is NOT tracked by the extension)
 - Activating at the start of a round lets the participant keep the initiative card they held at the **end** of the previous round (after any swaps) instead of drawing
-- Any participant can be flagged as Veteran (no PC/NPC/monster enforcement)
-- The Veteran flag is toggled during the drawing phase by the GM or by the participant's owning player; it is copied to Ferocity duplicates
+- Any participant can be flagged as Veteran (no PC/NPC/monster enforcement), except tokens with Ferocity entries
+- Veteran and Ferocity are mutually exclusive (only monsters have Ferocity, and monsters have no heroic abilities):
+  - A Veteran participant has no "+Ferocity" button
+  - A token with Ferocity entries has no Veteran icon on any of its entries (original included), and is never treated as a Veteran
+- The Veteran flag is toggled during the drawing phase by the GM or by the participant's owning player
 - When a new round starts, each Veteran's end-of-round card is stored as `previousCard`
 - From round 2, each Veteran with a `previousCard` chooses first: **Keep (N)** (gets `previousCard`) or **Draw** (random card from the full deck)
 - While any Veteran is undecided, everyone else's **Draw** is disabled ("Waiting for Veterans"), so cards given up by Veterans are back in the deck

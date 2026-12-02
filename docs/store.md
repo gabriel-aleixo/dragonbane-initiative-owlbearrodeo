@@ -28,7 +28,7 @@ The GM opens the initiative tracker extension and selects one or more tokens on 
 
 #### Ferocity
 
-Some monsters have a Ferocity score, allowing them to take multiple turns per round. To handle this, the GM can click **"+Ferocity"** next to a participant to create a duplicate entry in the initiative list. Each entry draws its own initiative card. The GM can click "+Ferocity" multiple times for Ferocity 3, 4, etc.
+Some monsters have a Ferocity score, allowing them to take multiple turns per round. To handle this, the GM can click **"+Ferocity"** next to a participant to create a duplicate entry in the initiative list. Each entry draws its own initiative card. The GM can click "+Ferocity" multiple times for Ferocity 3, 4, etc. Ferocity and Veteran (below) can't be combined: a Veteran has no "+Ferocity" button, and a token with Ferocity entries has no Veteran medal icon.
 
 
 ### Drawing Phase
