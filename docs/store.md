@@ -24,7 +24,7 @@ In the Dragonbane RPG, initiative is determined by drawing numbered cards (1–1
 
 The GM opens the initiative tracker extension and selects one or more tokens on the battle map. The GM clicks **"Start Combat"** button and all selected tokens are added as combat participants. At this point, the GM can edit the names of the participants, add or remove participants, duplicate participants for Ferocity, mark Veterans, set specific cards for a Surprise attack (see below), and start the drawing phase.
 
-![Starting Combat](https://raw.githubusercontent.com/gabriel-aleixo/dragonbane-initiative-owlbearrodeo/master/docs/images/starting-combat.jpg)
+![Starting Combat](https://raw.githubusercontent.com/gabriel-aleixo/dragonbane-initiative-owlbearrodeo/master/docs/images/hero.jpg)
 
 #### Ferocity
 
@@ -35,21 +35,26 @@ Some monsters have a Ferocity score, allowing them to take multiple turns per ro
 
 Each round begins with participants drawing cards from the deck. The GM controls when drawing starts, and each player draws their own card. The GM also has the ability to draw all cards for all participants at once. Once all cards are drawn, the GM clicks **"Start Round"** to start the round.
 
-![Drawing Phase](https://raw.githubusercontent.com/gabriel-aleixo/dragonbane-initiative-owlbearrodeo/master/docs/images/drawing-phase.jpg)
+![Drawing Phase](https://raw.githubusercontent.com/gabriel-aleixo/dragonbane-initiative-owlbearrodeo/master/docs/images/gm-initial-view.jpg)
 
 #### Veteran
 
 Characters with the Veteran heroic ability can spend 1 WP at the start of a round to keep the initiative card they held at the end of the previous round. During the drawing phase, the GM or the player who owns the token clicks the **medal icon** next to the participant's name to mark them as a Veteran (the icon turns solid when on). From the next round on, Veterans choose first: **"Keep"** their previous card or **"Draw"** a new one. Everyone else can draw once all Veterans have decided, so any card a Veteran gives up is back in the deck. The extension does not track Willpower Points, so remember to deduct 1 WP on your character sheet.
 
+![Veteran deciding: GM view](https://raw.githubusercontent.com/gabriel-aleixo/dragonbane-initiative-owlbearrodeo/master/docs/images/gm-veteran-chose.jpg)
+![Others waiting for Veterans: player view](https://raw.githubusercontent.com/gabriel-aleixo/dragonbane-initiative-owlbearrodeo/master/docs/images/player-waiting-veterans.jpg)
+
 #### Set Card and Surprise
 
 During the drawing phase of any round, the GM can click a participant's card to pick a specific number. Picking a card someone else already holds swaps the two cards. Use this for the Surprise rules: in round 1, set the card each surprising participant chose, then let everyone else draw from the cards that remain. It is also handy to fix mistakes.
+
+![Set Card](https://raw.githubusercontent.com/gabriel-aleixo/dragonbane-initiative-owlbearrodeo/master/docs/images/gm-set-card.jpg)
 
 ### Active Round
 
 Once the round starts, the participants are sorted by initiative number (ascending: 1 first, then 2, etc.). The participant with the lowest number is highlighted as the **active turn**. The active participant can click **"Act"** to complete their turn and advance to the next number, or click **"Wait"** to swap their initiative card with another participant who has a higher card number and hasn't acted yet. The swapper is marked as "waited" and can no longer be targeted for swaps.
 
-![Active Round](https://raw.githubusercontent.com/gabriel-aleixo/dragonbane-initiative-owlbearrodeo/master/docs/images/active-round.jpg)
+![Active Round: Wait and pick a swap target](https://raw.githubusercontent.com/gabriel-aleixo/dragonbane-initiative-owlbearrodeo/master/docs/images/player-wait.jpg)
 
 ### GM and Player Roles
 
@@ -57,7 +62,7 @@ The GM sees full controls — add/remove participants, start rounds, set cards, 
 
 A token belongs to a player when they are set as its owner before the GM starts combat. This is done by clicking the token on the map and selecting the Owner option in the token toolbar.
 
-![GM View](https://raw.githubusercontent.com/gabriel-aleixo/dragonbane-initiative-owlbearrodeo/master/docs/images/gm-view.jpg)
+![Player View](https://raw.githubusercontent.com/gabriel-aleixo/dragonbane-initiative-owlbearrodeo/master/docs/images/player-turn.jpg)
 
 ### Real-Time Sync
 
