@@ -77,3 +77,10 @@ All combat state is synced in real time through Owlbear Rodeo's room metadata. S
 ## Support
 
 Found a bug or have a feature request? Open an issue on [GitHub](https://github.com/gabriel-aleixo/dragonbane-initiative-owlbearrodeo/issues).
+
+## Changelog
+
+- **1.2.1:** Participants are named after their token's label (fixes identical names like "Undead"). More reliable syncing when tokens are deleted.
+- **1.2.0:** Veteran heroic ability (Keep or Draw). GM Set card tool for Surprise rules.
+- **1.1.0:** GM can Wait (swap) for NPCs and monsters. Player-owned tokens show the player's name. GM can rename participants. Taller, scrollable layout.
+- **1.0.0:** Initial release.
