@@ -21,7 +21,7 @@ The Dragonbane initiative system uses a virtual deck of 10 cards numbered 1-10:
 - You can only swap initiative cards with participants who haven't acted yet
 - This means you can only swap initiative cards with participants who have a higher initiative number than you
 - After waiting, you're marked as "Waited" and can no longer be a swap target
-- NPCs/monsters (GM-controlled) cannot initiate waits, but can be wait targets
+- NPCs/monsters (GM-controlled) can also wait; the GM chooses for them
 
 ## Usage Guide
 

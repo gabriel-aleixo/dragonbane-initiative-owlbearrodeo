@@ -28,7 +28,7 @@ On their turn, a participant can choose one of two actions:
 ### 1.3 Swap Restrictions
 - Can only swap with participants who have NOT acted yet (higher initiative numbers)
 - Once a participant chooses to "wait/swap," they cannot be targeted for swaps by anyone else
-- NPCs/monsters NEVER initiate swaps; they can only be passive swap targets
+- NPCs/monsters can also wait/swap; the GM chooses for them
 
 ### 1.4 Round Completion
 - A round ends when all participants have acted
