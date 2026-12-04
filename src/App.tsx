@@ -1,11 +1,13 @@
-import { useEffect, useState, useCallback } from "react";
+import { Fragment, useEffect, useRef, useState, useCallback } from "react";
 import OBR, { Item, Player } from "@owlbear-rodeo/sdk";
 import {
   CombatState,
   Participant,
   INITIAL_COMBAT_STATE,
   METADATA_KEY,
+  normalizeCombatState,
 } from "./types";
+import { VeteranIcon } from "./VeteranIcon";
 
 type Role = "GM" | "PLAYER";
 type Theme = "DARK" | "LIGHT";
@@ -20,6 +22,8 @@ function App() {
   const [partyPlayers, setPartyPlayers] = useState<Player[]>([]);
   const [editingNameId, setEditingNameId] = useState<string | null>(null);
   const [editingNameValue, setEditingNameValue] = useState("");
+  const [cardPickerId, setCardPickerId] = useState<string | null>(null);
+  const cardPickerRef = useRef<HTMLDivElement>(null);
 
   // Initialize OBR SDK
   useEffect(() => {
@@ -40,7 +44,7 @@ function App() {
       const metadata = await OBR.room.getMetadata();
       const savedState = metadata[METADATA_KEY] as CombatState | undefined;
       if (savedState) {
-        setCombatState(savedState);
+        setCombatState(normalizeCombatState(savedState));
       }
     });
   }, []);
@@ -52,7 +56,7 @@ function App() {
     const unsubMetadata = OBR.room.onMetadataChange((metadata) => {
       const state = metadata[METADATA_KEY] as CombatState | undefined;
       if (state) {
-        setCombatState(state);
+        setCombatState(normalizeCombatState(state));
       } else {
         setCombatState(INITIAL_COMBAT_STATE);
       }
@@ -114,6 +118,30 @@ function App() {
     return () => unsubscribe();
   }, [isReady, combatState]);
 
+  // Close the GM card picker on outside click / Escape, or when leaving the drawing phase
+  useEffect(() => {
+    if (cardPickerId === null) return;
+    if (combatState.phase !== "DRAWING") {
+      setCardPickerId(null);
+      return;
+    }
+    const onMouseDown = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      if (cardPickerRef.current?.contains(target)) return;
+      if (target.closest(".initiative-card.settable")) return; // card toggles itself
+      setCardPickerId(null);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setCardPickerId(null);
+    };
+    document.addEventListener("mousedown", onMouseDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onMouseDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [cardPickerId, combatState.phase]);
+
   // Helper to update combat state
   const updateCombatState = useCallback(async (newState: CombatState) => {
     await OBR.room.setMetadata({ [METADATA_KEY]: newState });
@@ -160,6 +188,25 @@ function App() {
     return available[Math.floor(Math.random() * available.length)];
   };
 
+  // Token has Ferocity duplicates (more than one entry for the same token)
+  const hasFerocity = (p: Participant): boolean =>
+    combatState.participants.filter((o) => o.tokenId === p.tokenId).length > 1;
+
+  // Veteran and Ferocity are mutually exclusive: a token with Ferocity entries is never a Veteran
+  const isVeteran = (p: Participant): boolean => p.hasVeteran && !hasFerocity(p);
+
+  // Veteran who may keep last round's card and hasn't chosen Keep/Draw yet
+  const isUndecidedVeteran = (p: Participant): boolean =>
+    combatState.phase === "DRAWING" &&
+    combatState.roundNumber >= 2 &&
+    isVeteran(p) &&
+    p.previousCard !== null &&
+    p.initiativeCard === null;
+
+  // Non-Veterans may draw only after every Veteran has decided
+  const isVeteranGateOpen = (): boolean =>
+    !combatState.participants.some(isUndecidedVeteran);
+
   // === ACTIONS ===
 
   const startCombat = async () => {
@@ -192,6 +239,8 @@ function App() {
         initiativeCard: null,
         status: "PENDING",
         controlledBy: isPlayerOwned ? creatorId : "GM",
+        hasVeteran: false,
+        previousCard: null,
       };
     });
 
@@ -210,6 +259,7 @@ function App() {
   const drawCard = async (participantId: string) => {
     const participant = combatState.participants.find((p) => p.id === participantId);
     if (!participant || participant.initiativeCard !== null) return;
+    if (!isUndecidedVeteran(participant) && !isVeteranGateOpen()) return;
 
     const card = drawRandomCard();
     const newParticipants = combatState.participants.map((p) =>
@@ -223,6 +273,58 @@ function App() {
     });
   };
 
+  // Veteran keeps the card held at the end of the previous round
+  const keepCard = async (participantId: string) => {
+    const participant = combatState.participants.find((p) => p.id === participantId);
+    if (!participant || !isUndecidedVeteran(participant)) return;
+    const card = participant.previousCard!;
+    if (combatState.drawnCards.includes(card)) return; // card taken (e.g. GM Set card)
+
+    const newParticipants = combatState.participants.map((p) =>
+      p.id === participantId ? { ...p, initiativeCard: card } : p
+    );
+
+    await updateCombatState({
+      ...combatState,
+      participants: newParticipants,
+      drawnCards: [...combatState.drawnCards, card],
+    });
+  };
+
+  // GM sets a specific card (e.g. Surprise rules). A card held by someone else is swapped:
+  // the holder receives the target's old card, or no card if the target had none.
+  const setCard = async (participantId: string, card: number) => {
+    const target = combatState.participants.find((p) => p.id === participantId);
+    if (!target || target.initiativeCard === card) {
+      setCardPickerId(null);
+      return;
+    }
+    const oldCard = target.initiativeCard;
+    const holder = combatState.participants.find(
+      (p) => p.id !== participantId && p.initiativeCard === card
+    );
+
+    const newParticipants = combatState.participants.map((p) => {
+      if (p.id === participantId) return { ...p, initiativeCard: card };
+      if (holder && p.id === holder.id) return { ...p, initiativeCard: oldCard };
+      return p;
+    });
+
+    // Swap leaves the set of drawn cards unchanged unless the target had no card
+    // (then the holder's card just moves). A free card replaces the target's old one.
+    const newDrawnCards = holder
+      ? combatState.drawnCards
+      : [...combatState.drawnCards.filter((c) => c !== oldCard), card];
+
+    await updateCombatState({
+      ...combatState,
+      participants: newParticipants,
+      drawnCards: newDrawnCards,
+    });
+    setCardPickerId(null);
+  };
+
+  // GM override: ignores the Veteran gate; undecided Veterans draw a new card
   const drawAllCards = async () => {
     const newParticipants = [...combatState.participants];
     const newDrawnCards = [...combatState.drawnCards];
@@ -355,7 +457,7 @@ function App() {
 
   const addFerocity = async (participantId: string) => {
     const participant = combatState.participants.find((p) => p.id === participantId);
-    if (!participant) return;
+    if (!participant || participant.hasVeteran) return;
 
     const duplicate: Participant = {
       id: crypto.randomUUID(),
@@ -365,6 +467,8 @@ function App() {
       initiativeCard: null,
       status: "PENDING",
       controlledBy: participant.controlledBy,
+      hasVeteran: false, // Veteran tokens cannot get Ferocity
+      previousCard: null,
     };
 
     await updateCombatState({
@@ -373,9 +477,18 @@ function App() {
     });
   };
 
+  const toggleVeteran = async (participantId: string) => {
+    const newParticipants = combatState.participants.map((p) =>
+      p.id === participantId ? { ...p, hasVeteran: !p.hasVeteran } : p
+    );
+    await updateCombatState({ ...combatState, participants: newParticipants });
+  };
+
   const newRound = async () => {
     const newParticipants = combatState.participants.map((p) => ({
       ...p,
+      // Veterans may keep the card they held at the end of this round (post-swap)
+      previousCard: isVeteran(p) ? p.initiativeCard : null,
       initiativeCard: null,
       status: "PENDING" as const,
     }));
@@ -462,6 +575,8 @@ function App() {
         initiativeCard: null,
         status: "PENDING",
         controlledBy: isPlayerOwned ? creatorId : "GM",
+        hasVeteran: false,
+        previousCard: null,
       };
     });
 
@@ -492,11 +607,16 @@ function App() {
     return `Round ${combatState.roundNumber} - Active`;
   };
 
+  const vetGateOpen = isVeteranGateOpen();
+
   const getParticipantStatusText = (p: Participant): string => {
     if (p.status === "ACTIVE") return "Active";
     if (p.status === "ACTED") return "Acted";
     if (p.status === "WAITED") return "Waited";
-    if (combatState.phase === "DRAWING" && p.initiativeCard === null) return "Draw card";
+    if (isUndecidedVeteran(p)) return `Keep (${p.previousCard}) or Draw?`;
+    if (combatState.phase === "DRAWING" && p.initiativeCard === null) {
+      return vetGateOpen ? "Draw card" : "Waiting for Veterans";
+    }
     return "";
   };
 
@@ -542,51 +662,99 @@ function App() {
                 p.initiativeCard === null &&
                 canControl(p);
 
+              const canSetCard = isGM && combatState.phase === "DRAWING";
+
               return (
+                <Fragment key={p.id}>
                 <div
-                  key={p.id}
                   className={`participant-row ${isActive ? "active" : ""} ${
                     p.status === "ACTED" ? "acted" : ""
                   } ${p.status === "WAITED" ? "waited" : ""}`}
                 >
                   {/* Initiative Card */}
-                  <div className={`initiative-card ${p.initiativeCard === null ? "empty" : ""}`}>
-                    {p.initiativeCard ?? "?"}
-                  </div>
+                  {canSetCard ? (
+                    <button
+                      className={`initiative-card settable ${p.initiativeCard === null ? "empty" : ""} ${
+                        cardPickerId === p.id ? "open" : ""
+                      }`}
+                      onClick={() => setCardPickerId(cardPickerId === p.id ? null : p.id)}
+                      title="Set card"
+                      aria-expanded={cardPickerId === p.id}
+                    >
+                      {p.initiativeCard ?? "?"}
+                    </button>
+                  ) : (
+                    <div className={`initiative-card ${p.initiativeCard === null ? "empty" : ""}`}>
+                      {p.initiativeCard ?? "?"}
+                    </div>
+                  )}
 
                   {/* Info */}
                   <div className="participant-info">
-                    {isGM && combatState.phase === "DRAWING" && editingNameId === p.id ? (
-                      <input
-                        className="participant-name-input"
-                        value={editingNameValue}
-                        onChange={(e) => setEditingNameValue(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") saveCustomName(p.id, editingNameValue);
-                          if (e.key === "Escape") setEditingNameId(null);
-                        }}
-                        onBlur={() => saveCustomName(p.id, editingNameValue)}
-                        autoFocus
-                      />
-                    ) : (
-                      <div
-                        className={`participant-name ${isGM && combatState.phase === "DRAWING" ? "editable" : ""}`}
-                        onClick={() => {
-                          if (isGM && combatState.phase === "DRAWING") {
-                            setEditingNameId(p.id);
-                            setEditingNameValue(getDisplayName(p));
+                    <div className="participant-name-row">
+                      {isGM && combatState.phase === "DRAWING" && editingNameId === p.id ? (
+                        <input
+                          className="participant-name-input"
+                          value={editingNameValue}
+                          onChange={(e) => setEditingNameValue(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") saveCustomName(p.id, editingNameValue);
+                            if (e.key === "Escape") setEditingNameId(null);
+                          }}
+                          onBlur={() => saveCustomName(p.id, editingNameValue)}
+                          autoFocus
+                        />
+                      ) : (
+                        <div
+                          className={`participant-name ${isGM && combatState.phase === "DRAWING" ? "editable" : ""}`}
+                          onClick={() => {
+                            if (isGM && combatState.phase === "DRAWING") {
+                              setEditingNameId(p.id);
+                              setEditingNameValue(getDisplayName(p));
+                            }
+                          }}
+                        >
+                          {getDisplayName(p)}
+                        </div>
+                      )}
+                      {hasFerocity(p) ? null : combatState.phase === "DRAWING" && canControl(p) ? (
+                        <button
+                          className={`veteran-toggle ${p.hasVeteran ? "on" : ""}`}
+                          onClick={() => toggleVeteran(p.id)}
+                          aria-pressed={p.hasVeteran}
+                          aria-label="Veteran heroic ability"
+                          title={
+                            p.hasVeteran
+                              ? "Veteran: may keep previous card (−1 WP). Click to remove."
+                              : "Mark as Veteran (heroic ability)"
                           }
-                        }}
-                      >
-                        {getDisplayName(p)}
-                      </div>
-                    )}
-                    <div className="participant-status">{getParticipantStatusText(p)}</div>
+                        >
+                          <VeteranIcon active={p.hasVeteran} />
+                        </button>
+                      ) : (
+                        p.hasVeteran && (
+                          <span
+                            className="veteran-toggle on"
+                            role="img"
+                            aria-label="Veteran heroic ability"
+                            title="Veteran heroic ability"
+                          >
+                            <VeteranIcon active />
+                          </span>
+                        )
+                      )}
+                    </div>
+                    <div className="participant-status">
+                      {getParticipantStatusText(p)}
+                    </div>
                   </div>
 
                   {/* Actions */}
                   <div className="participant-actions">
-                    {isGM && combatState.phase === "DRAWING" && p.controlledBy === "GM" && (
+                    {isGM &&
+                      combatState.phase === "DRAWING" &&
+                      p.controlledBy === "GM" &&
+                      !p.hasVeteran && (
                       <button
                         className="btn-secondary btn-small"
                         onClick={() => addFerocity(p.id)}
@@ -595,8 +763,31 @@ function App() {
                         +Ferocity
                       </button>
                     )}
+                    {canDraw && isUndecidedVeteran(p) && (
+                      <button
+                        className="btn-primary btn-small"
+                        onClick={() => keepCard(p.id)}
+                        disabled={combatState.drawnCards.includes(p.previousCard!)}
+                        title={
+                          combatState.drawnCards.includes(p.previousCard!)
+                            ? "Card taken"
+                            : "Keep previous card (−1 WP)"
+                        }
+                      >
+                        Keep {p.previousCard}
+                      </button>
+                    )}
                     {canDraw && (
-                      <button className="btn-primary btn-small" onClick={() => drawCard(p.id)}>
+                      <button
+                        className="btn-primary btn-small"
+                        onClick={() => drawCard(p.id)}
+                        disabled={!isUndecidedVeteran(p) && !vetGateOpen}
+                        title={
+                          !isUndecidedVeteran(p) && !vetGateOpen
+                            ? "Waiting for Veterans to keep or draw"
+                            : undefined
+                        }
+                      >
                         Draw
                       </button>
                     )}
@@ -612,6 +803,41 @@ function App() {
                     )}
                   </div>
                 </div>
+
+                {/* GM card picker */}
+                {canSetCard && cardPickerId === p.id && (
+                  <div className="card-picker" ref={cardPickerRef}>
+                    <div className="card-picker-title">Set card for {getDisplayName(p)}</div>
+                    <div className="card-picker-grid">
+                      {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => {
+                        const holder = combatState.participants.find(
+                          (o) => o.initiativeCard === n
+                        );
+                        const isCurrent = holder?.id === p.id;
+                        const isTaken = !!holder && !isCurrent;
+                        return (
+                          <button
+                            key={n}
+                            className={`initiative-card card-picker-option ${
+                              isCurrent ? "current" : ""
+                            } ${isTaken ? "taken" : ""}`}
+                            onClick={() => setCard(p.id, n)}
+                            title={
+                              isCurrent
+                                ? "Current card"
+                                : isTaken
+                                ? `Held by ${getDisplayName(holder!)} — swap`
+                                : `Set card ${n}`
+                            }
+                          >
+                            {n}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+                </Fragment>
               );
             })}
           </div>

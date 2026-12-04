@@ -34,6 +34,31 @@ On their turn, a participant can choose one of two actions:
 - A round ends when all participants have acted
 - A new round begins with fresh card draws for all participants
 
+### 1.5 Veteran Heroic Ability
+- Requirement: any weapon skill 12; costs 1 WP (WP is NOT tracked by the extension)
+- Activating at the start of a round lets the participant keep the initiative card they held at the **end** of the previous round (after any swaps) instead of drawing
+- Any participant can be flagged as Veteran (no PC/NPC/monster enforcement), except tokens with Ferocity entries
+- Veteran and Ferocity are mutually exclusive (only monsters have Ferocity, and monsters have no heroic abilities):
+  - A Veteran participant has no "+Ferocity" button
+  - A token with Ferocity entries has no Veteran icon on any of its entries (original included), and is never treated as a Veteran
+- The Veteran flag is toggled during the drawing phase by the GM or by the participant's owning player
+- When a new round starts, each Veteran's end-of-round card is stored as `previousCard`
+- From round 2, each Veteran with a `previousCard` chooses first: **Keep (N)** (gets `previousCard`) or **Draw** (random card from the full deck)
+- While any Veteran is undecided, everyone else's **Draw** is disabled ("Waiting for Veterans"), so cards given up by Veterans are back in the deck
+- The gate does not apply in round 1, nor to Veterans with no previous card (e.g. added mid-combat)
+- GM can choose Keep/Draw on any Veteran's behalf
+- GM **Draw All Cards** ignores the gate: undecided Veterans draw a new card (WP is never spent implicitly)
+- If a Veteran's previous card is already taken, Keep is disabled ("Card taken") and they can only Draw
+
+### 1.6 Surprise (via GM "Set card")
+- Rule: participants making a surprise attack choose any card in round 1; the others draw from the remaining cards
+- No dedicated Surprise mode: the GM uses a generic **Set card** tool, setting surprisers' cards before anyone else draws
+- Set card: GM only, drawing phase only, any round (also useful to fix mistakes)
+- Picking a free card assigns it; the participant's previous card (if any) goes back to the deck
+- Picking a card held by another participant swaps the two cards; if the target had no card, the holder is left with no card and must draw again
+- No ordering is enforced; the GM is responsible for setting cards before others draw
+- Setting an undecided Veteran's card counts as their Keep/Draw decision
+
 ---
 
 ## 2. User Roles & Permissions
@@ -46,6 +71,7 @@ The GM has exclusive control over:
 4. Removing participants (can be done at any time, takes effect immediately)
 5. Starting a new round / triggering card draws
 6. Fallback: Drawing cards for all participants at once
+7. Setting any participant's card manually during the drawing phase (Set card)
 
 ### 2.2 Players
 Players can:
@@ -188,6 +214,8 @@ interface Participant {
   initiativeCard: number | null; // 1-10 or null if not drawn
   status: 'PENDING' | 'ACTIVE' | 'ACTED' | 'WAITED';
   controlledBy: string | 'GM'; // Player ID or 'GM' for NPCs
+  hasVeteran: boolean; // Veteran heroic ability flag
+  previousCard: number | null; // Card held at end of previous round (Veterans only)
 }
 ```
 
@@ -273,7 +301,7 @@ Example: `com.dragonbane-initiative/combat-state`
 
 The following features are NOT included in the initial implementation but may be added later:
 
-1. **Manual card selection**: Players choose specific cards instead of random draw
+1. **Player card selection**: Players choose specific cards themselves (GM can already set cards via Set card)
 2. **Initiative history**: Log of actions taken during combat
 3. **Token highlighting on map**: Visual indicator on the active token
 4. **Sound notifications**: Audio cue when it's your turn
@@ -320,12 +348,26 @@ The following features are NOT included in the initial implementation but may be
 - [ ] GM can add participants between rounds
 - [ ] Token deletion removes participant automatically
 
-### 9.7 Persistence
+### 9.7 Veteran
+- [ ] GM or owning player can toggle Veteran flag during drawing phase
+- [ ] Veteran flag persists across rounds and page refresh
+- [ ] On new round, Veteran's end-of-round card (post-swap) is stored as `previousCard`
+- [ ] Round 2+: non-Veterans cannot draw until all Veterans chose Keep or Draw
+- [ ] Keep gives exactly the previous card; Draw gives a random card from the full pool
+- [ ] GM Draw All bypasses the gate and gives undecided Veterans random cards
+
+### 9.8 Set Card (Surprise)
+- [ ] GM can set any participant's card to any number 1-10 during drawing phase
+- [ ] Picking a held card swaps it with the holder; no duplicate cards
+- [ ] `drawnCards` always matches the cards held by participants
+- [ ] Players cannot see the Set card control
+
+### 9.9 Persistence
 - [ ] Combat state survives page refresh
 - [ ] Combat state survives scene change
 - [ ] Combat only ends when GM clicks "End Combat"
 
-### 9.8 UI/UX
+### 9.10 UI/UX
 - [ ] Initiative numbers shown in card-styled icons
 - [ ] Active row is highlighted
 - [ ] Status indicators are clear and distinguishable

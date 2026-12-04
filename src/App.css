@@ -163,6 +163,50 @@ button:disabled {
   opacity: 0.5;
 }
 
+/* GM "Set card": clickable card + picker */
+button.initiative-card {
+  padding: 0;
+  font-family: inherit;
+}
+
+.initiative-card.settable:hover,
+.initiative-card.settable.open {
+  opacity: 1;
+  box-shadow: 0 0 0 2px currentColor;
+}
+
+.card-picker {
+  margin: -2px 0 6px;
+  padding: 8px;
+  border-radius: 4px;
+  background: rgba(128, 128, 128, 0.15);
+}
+
+.card-picker-title {
+  font-size: 11px;
+  opacity: 0.7;
+  margin-bottom: 6px;
+}
+
+.card-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 28px);
+  gap: 6px;
+}
+
+.card-picker-option.current {
+  box-shadow: 0 0 0 2px currentColor;
+}
+
+.card-picker-option.taken {
+  border-style: dashed;
+  opacity: 0.6;
+}
+
+.card-picker-option.taken:hover {
+  opacity: 1;
+}
+
 /* Participant Info */
 .participant-info {
   flex: 1;
@@ -198,9 +242,45 @@ button:disabled {
   padding: 0;
 }
 
+.participant-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.participant-name-row .participant-name,
+.participant-name-row .participant-name-input {
+  min-width: 0;
+}
+
+.participant-name-row .participant-name-input {
+  flex: 1;
+}
+
 .participant-status {
   font-size: 11px;
   opacity: 0.7;
+}
+
+/* Veteran heroic ability icon toggle */
+.veteran-toggle {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  border-radius: 50%;
+  vertical-align: middle;
+  opacity: 0.6;
+}
+
+.veteran-toggle.on {
+  opacity: 1;
+}
+
+button.veteran-toggle:hover:not(:disabled) {
+  opacity: 1;
 }
 
 /* Actions */
