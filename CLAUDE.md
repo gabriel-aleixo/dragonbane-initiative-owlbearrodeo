@@ -37,7 +37,7 @@ All extension logic lives in `src/App.tsx` — a single component handling:
 - Combat state is stored in OBR Room Metadata under key `com.dragonbane-initiative/combat-state` (defined as `METADATA_KEY` in `src/types.ts`)
 - All state sync happens through `OBR.room.setMetadata()` / `OBR.room.onMetadataChange()` — no local state management library
 - State persists across page refreshes and scene changes
-- Token deletion is watched via `OBR.scene.items.onChange()` to auto-remove participants
+- Token deletion is watched via `OBR.scene.items.onChange()` to auto-remove participants. Every client shows the removal notification; only the GM client writes the updated state (and reconciles on load / every state change)
 
 ### Types
 
@@ -48,7 +48,7 @@ All extension logic lives in `src/App.tsx` — a single component handling:
 - Deck of 10 cards (1-10), drawn randomly without replacement per round
 - Turn order: lowest card number acts first
 - Swap: exchange cards with someone who hasn't acted and has a higher number; swapper is marked "WAITED" and can no longer be a swap target
-- NPCs/monsters (controlledBy === "GM") cannot initiate swaps but can be swap targets
+- Any participant can Wait (swap) on their turn, including NPCs/monsters (controlledBy === "GM", acted for by the GM); "Wait" is shown only when a valid swap target exists
 - Ferocity: GM can duplicate a participant entry during drawing phase for monsters with multiple turns
 
 ## Deployment
