@@ -155,7 +155,7 @@ Players can:
 
 #### Participant List
 Each row displays:
-- Token name (as shown on the map)
+- Participant name, set when the token joins combat: the owning player's name for player-owned tokens, otherwise the token's label as shown on the map (`text.plainText`), falling back to the token's item name. The GM can rename participants during the drawing phase.
 - Initiative card icon with number (or placeholder if not yet drawn)
 - Status badge:
   - "Draw" button (during draw phase, for controlling player)
@@ -210,7 +210,7 @@ interface CombatState {
 interface Participant {
   id: string; // Unique identifier
   tokenId: string; // Owlbear Rodeo token ID
-  name: string; // Token name
+  name: string; // Player name, else token label, else item name (set on join)
   initiativeCard: number | null; // 1-10 or null if not drawn
   status: 'PENDING' | 'ACTIVE' | 'ACTED' | 'WAITED';
   controlledBy: string | 'GM'; // Player ID or 'GM' for NPCs
@@ -230,6 +230,11 @@ interface Participant {
   - Immediately remove from participants list
   - If it was the active turn, advance to next participant
   - Recalculate turn order if needed
+- Only the GM client writes the updated state; player clients only show the removal notification
+- When the GM client starts watching (or the scene finishes loading), it checks the scene to remove participants whose tokens were deleted while the GM was offline
+- The GM client re-checks on every combat state change, so a failed write or a stale player write that brings a removed participant back is corrected
+- If the open scene contains none of the combat's tokens (e.g. a different scene), nothing is removed, so switching scenes never wipes combat. Consequence: deleting every remaining combat token at once leaves them in the tracker; use the × button or End Combat
+- Participant names are not re-synced when a token's label changes mid-combat
 
 ---
 

@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState, useCallback } from "react";
-import OBR, { Item, Player } from "@owlbear-rodeo/sdk";
+import OBR, { Item, Player, isImage } from "@owlbear-rodeo/sdk";
 import {
   CombatState,
   Participant,
@@ -11,6 +11,51 @@ import { VeteranIcon } from "./VeteranIcon";
 
 type Role = "GM" | "PLAYER";
 type Theme = "DARK" | "LIGHT";
+
+// Sort drawn participants by initiative card (ascending)
+function getSortedParticipants(participants: Participant[]): Participant[] {
+  return [...participants]
+    .filter((p) => p.initiativeCard !== null)
+    .sort((a, b) => (a.initiativeCard ?? 0) - (b.initiativeCard ?? 0));
+}
+
+// New participant for a token. Name: owning player's name > token label
+// (as shown on the map) > item name. Player-owned = created by a party player.
+function buildParticipant(item: Item, partyPlayers: Player[]): Participant {
+  const owner = partyPlayers.find((p) => p.id === item.createdUserId);
+  const label = isImage(item) ? item.text?.plainText?.trim() : "";
+  return {
+    id: crypto.randomUUID(),
+    tokenId: item.id,
+    name: owner?.name || label || item.name || "Unknown",
+    customName: null,
+    initiativeCard: null,
+    status: "PENDING",
+    controlledBy: owner ? owner.id : "GM",
+    hasVeteran: false,
+    previousCard: null,
+  };
+}
+
+// Remove participants whose token is not in the scene, keeping the active turn
+function removeMissingParticipants(state: CombatState, itemIds: Set<string>): CombatState {
+  const newParticipants = state.participants.filter((p) => itemIds.has(p.tokenId));
+
+  let newTurnIndex = state.currentTurnIndex;
+  const activeId = getSortedParticipants(state.participants)[state.currentTurnIndex]?.id;
+  if (activeId) {
+    const sortedNew = getSortedParticipants(newParticipants);
+    const newIndex = sortedNew.findIndex((p) => p.id === activeId);
+    // Active participant removed: keep index but clamp
+    newTurnIndex = newIndex === -1 ? Math.min(newTurnIndex, sortedNew.length - 1) : newIndex;
+  }
+
+  return {
+    ...state,
+    participants: newParticipants,
+    currentTurnIndex: Math.max(0, newTurnIndex),
+  };
+}
 
 function App() {
   const [isReady, setIsReady] = useState(false);
@@ -72,51 +117,97 @@ function App() {
     };
   }, [isReady]);
 
-  // Watch for token deletions
+  // Helper to update combat state
+  const updateCombatState = useCallback(async (newState: CombatState) => {
+    await OBR.room.setMetadata({ [METADATA_KEY]: newState });
+  }, []);
+
+  // === Token removal sync ===
+  // Every client watches the scene to notify "X was removed from combat";
+  // only the GM client writes the new state, so players' (possibly stale)
+  // copies never race the GM's write.
+  const combatStateRef = useRef(combatState);
+  const sceneItemIdsRef = useRef<Set<string> | null>(null); // null = scene not loaded
+  const prevParticipantsRef = useRef<Participant[]>([]);
+  const notifiedRemovalsRef = useRef<Set<string>>(new Set());
+  const removalWriteInFlightRef = useRef(false);
+
+  // Compare combat state with the scene: notify removals, and (GM) write them
+  const syncRemovals = useCallback(async () => {
+    const itemIds = sceneItemIdsRef.current;
+    const state = combatStateRef.current;
+    if (!itemIds || !state.isActive) return;
+
+    // Scene holds none of the combat's tokens: a different scene is open, don't wipe combat
+    if (state.participants.length > 0 && !state.participants.some((p) => itemIds.has(p.tokenId))) {
+      return;
+    }
+
+    const missing = state.participants.filter((p) => !itemIds.has(p.tokenId));
+    // Already dropped from state by the GM's write before this client saw the token go
+    const currentIds = new Set(state.participants.map((p) => p.id));
+    const vanished = prevParticipantsRef.current.filter(
+      (p) => !currentIds.has(p.id) && !itemIds.has(p.tokenId)
+    );
+    prevParticipantsRef.current = state.participants;
+
+    const notified = notifiedRemovalsRef.current;
+    const toNotify = [...missing, ...vanished].filter((p) => !notified.has(p.id));
+    toNotify.forEach((p) => notified.add(p.id));
+
+    // Re-runs on every state change, so a failed write or a stale write
+    // that brings a removed participant back is retried automatically
+    if (role === "GM" && missing.length > 0 && !removalWriteInFlightRef.current) {
+      removalWriteInFlightRef.current = true;
+      try {
+        await updateCombatState(removeMissingParticipants(state, itemIds));
+      } finally {
+        removalWriteInFlightRef.current = false;
+      }
+    }
+
+    for (const p of toNotify) {
+      await OBR.notification.show(`${p.customName || p.name} was removed from combat`);
+    }
+  }, [role, updateCombatState]);
+
+  // Keep the latest state for subscriptions, then re-check removals
+  useEffect(() => {
+    combatStateRef.current = combatState;
+    syncRemovals();
+  }, [combatState, syncRemovals]);
+
+  // Track scene items while combat is active (initial load doubles as the GM reconnect check)
   useEffect(() => {
     if (!isReady || !combatState.isActive) return;
+    let cancelled = false;
 
-    const unsubscribe = OBR.scene.items.onChange(async (items) => {
-      const itemIds = new Set(items.map((i) => i.id));
-      const removedParticipants = combatState.participants.filter(
-        (p) => !itemIds.has(p.tokenId)
-      );
-
-      if (removedParticipants.length > 0) {
-        const newParticipants = combatState.participants.filter((p) =>
-          itemIds.has(p.tokenId)
-        );
-
-        // Adjust current turn index if needed
-        let newTurnIndex = combatState.currentTurnIndex;
-        const sortedOld = getSortedParticipants(combatState.participants);
-        const activeId = sortedOld[combatState.currentTurnIndex]?.id;
-
-        if (activeId) {
-          const sortedNew = getSortedParticipants(newParticipants);
-          const newIndex = sortedNew.findIndex((p) => p.id === activeId);
-          if (newIndex === -1) {
-            // Active participant was removed, keep index but clamp
-            newTurnIndex = Math.min(newTurnIndex, sortedNew.length - 1);
-          } else {
-            newTurnIndex = newIndex;
-          }
-        }
-
-        await updateCombatState({
-          ...combatState,
-          participants: newParticipants,
-          currentTurnIndex: Math.max(0, newTurnIndex),
-        });
-
-        for (const p of removedParticipants) {
-          await OBR.notification.show(`${p.name} was removed from combat`);
-        }
+    const setItems = (items: Item[]) => {
+      if (cancelled) return;
+      sceneItemIdsRef.current = new Set(items.map((i) => i.id));
+      syncRemovals();
+    };
+    const loadScene = async (ready: boolean) => {
+      if (!ready) {
+        sceneItemIdsRef.current = null;
+        return;
       }
-    });
+      setItems(await OBR.scene.items.getItems());
+    };
 
-    return () => unsubscribe();
-  }, [isReady, combatState]);
+    const unsubItems = OBR.scene.items.onChange(setItems);
+    const unsubReady = OBR.scene.onReadyChange(loadScene);
+    OBR.scene.isReady().then(loadScene);
+
+    return () => {
+      cancelled = true;
+      unsubItems();
+      unsubReady();
+      sceneItemIdsRef.current = null;
+      prevParticipantsRef.current = [];
+      notifiedRemovalsRef.current.clear();
+    };
+  }, [isReady, combatState.isActive, syncRemovals]);
 
   // Close the GM card picker on outside click / Escape, or when leaving the drawing phase
   useEffect(() => {
@@ -141,18 +232,6 @@ function App() {
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [cardPickerId, combatState.phase]);
-
-  // Helper to update combat state
-  const updateCombatState = useCallback(async (newState: CombatState) => {
-    await OBR.room.setMetadata({ [METADATA_KEY]: newState });
-  }, []);
-
-  // Get sorted participants by initiative
-  const getSortedParticipants = (participants: Participant[]): Participant[] => {
-    return [...participants]
-      .filter((p) => p.initiativeCard !== null)
-      .sort((a, b) => (a.initiativeCard ?? 0) - (b.initiativeCard ?? 0));
-  };
 
   // Check if current player can control a participant
   const canControl = (participant: Participant): boolean => {
@@ -217,32 +296,7 @@ function App() {
     }
 
     const items = await OBR.scene.items.getItems(selection);
-    const allPlayerIds = partyPlayers.map((p) => p.id);
-
-    const participants: Participant[] = items.map((item: Item) => {
-      // Check if token's creator is a player in the party
-      const creatorId = item.createdUserId;
-      const isPlayerOwned = creatorId && allPlayerIds.includes(creatorId);
-
-      // Resolve player display name for player-owned tokens
-      let displayName = item.name || "Unknown";
-      if (isPlayerOwned) {
-        const player = partyPlayers.find((p) => p.id === creatorId);
-        if (player?.name) displayName = player.name;
-      }
-
-      return {
-        id: crypto.randomUUID(),
-        tokenId: item.id,
-        name: displayName,
-        customName: null,
-        initiativeCard: null,
-        status: "PENDING",
-        controlledBy: isPlayerOwned ? creatorId : "GM",
-        hasVeteran: false,
-        previousCard: null,
-      };
-    });
+    const participants = items.map((item) => buildParticipant(item, partyPlayers));
 
     await updateCombatState({
       isActive: true,
@@ -548,7 +602,6 @@ function App() {
 
     const existingTokenIds = new Set(combatState.participants.map((p) => p.tokenId));
     const items = await OBR.scene.items.getItems(selection);
-    const allPlayerIds = partyPlayers.map((p) => p.id);
 
     const newItems = items.filter((item: Item) => !existingTokenIds.has(item.id));
     if (newItems.length === 0) {
@@ -556,29 +609,7 @@ function App() {
       return;
     }
 
-    const newParticipants: Participant[] = newItems.map((item: Item) => {
-      const creatorId = item.createdUserId;
-      const isPlayerOwned = creatorId && allPlayerIds.includes(creatorId);
-
-      // Resolve player display name for player-owned tokens
-      let displayName = item.name || "Unknown";
-      if (isPlayerOwned) {
-        const player = partyPlayers.find((p) => p.id === creatorId);
-        if (player?.name) displayName = player.name;
-      }
-
-      return {
-        id: crypto.randomUUID(),
-        tokenId: item.id,
-        name: displayName,
-        customName: null,
-        initiativeCard: null,
-        status: "PENDING",
-        controlledBy: isPlayerOwned ? creatorId : "GM",
-        hasVeteran: false,
-        previousCard: null,
-      };
-    });
+    const newParticipants = newItems.map((item) => buildParticipant(item, partyPlayers));
 
     await updateCombatState({
       ...combatState,

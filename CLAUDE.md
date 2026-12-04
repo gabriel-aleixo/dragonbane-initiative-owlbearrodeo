@@ -37,7 +37,7 @@ All extension logic lives in `src/App.tsx` — a single component handling:
 - Combat state is stored in OBR Room Metadata under key `com.dragonbane-initiative/combat-state` (defined as `METADATA_KEY` in `src/types.ts`)
 - All state sync happens through `OBR.room.setMetadata()` / `OBR.room.onMetadataChange()` — no local state management library
 - State persists across page refreshes and scene changes
-- Token deletion is watched via `OBR.scene.items.onChange()` to auto-remove participants
+- Token deletion is watched via `OBR.scene.items.onChange()` to auto-remove participants. Every client shows the removal notification; only the GM client writes the updated state (and reconciles on load / every state change)
 
 ### Types
 
